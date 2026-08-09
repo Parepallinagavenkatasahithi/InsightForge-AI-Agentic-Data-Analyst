@@ -125,4 +125,5 @@ python -m pytest tests/test_evaluation.py -v
 ---
 
 ## 📝 License
-MIT License. Built for Senior AI Engineer Internship Evaluation.
+MIT License. 
+
