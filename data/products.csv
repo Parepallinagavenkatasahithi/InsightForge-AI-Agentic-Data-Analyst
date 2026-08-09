@@ -1,0 +1,12 @@
+product_id,product_name,category,unit_cost,suggested_retail_price
+PROD-01,Cloud Analytics Engine,Software,90.00,150.00
+PROD-02,Enterprise Data Lake,Software,200.00,300.00
+PROD-03,AI Assistant Plugin,Software,37.50,75.00
+PROD-04,Workflow Automator,Software,137.50,220.00
+PROD-05,Security Compliance Suite,Security,300.00,500.00
+PROD-06,High-Perf Compute Node,Hardware,800.00,1200.00
+PROD-07,IoT Gateway Device,Hardware,240.00,400.00
+PROD-08,Enterprise Support Annual,Services,566.67,850.00
+PROD-09,Custom ML Model Training,Services,2500.00,4500.00
+PROD-10,Developer API License,Software,20.00,40.00
+PROD-99,Legacy Mainframe Migration,Services,50000.00,125000.00

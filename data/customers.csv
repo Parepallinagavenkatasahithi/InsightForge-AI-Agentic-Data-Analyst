@@ -1,0 +1,21 @@
+customer_id,customer_name,segment,signup_date,country
+CUST-001,Acme Corporation,Enterprise,2022-03-15,USA
+CUST-002,GlobalTech Solutions,Enterprise,2021-11-20,UK
+CUST-003,Nippon Dynamics,Mid-Market,2023-01-10,Japan
+CUST-004,Maple Leaf Enterprises,Mid-Market,2022-07-04,Canada
+CUST-005,Berliner Systems,Enterprise,2021-05-18,Germany
+CUST-006,Samba Digital,SMB,2023-04-22,Brazil
+CUST-007,Outback Analytics,Mid-Market,2022-09-30,Australia
+CUST-008,Lumiere Tech,Enterprise,2020-12-01,France
+CUST-009,Apex Capital,Enterprise,2021-08-14,USA
+CUST-010,Emirates Logistics,Enterprise,2022-02-28,UAE
+CUST-011,Merlion Tech,SMB,2023-06-11,Singapore
+CUST-012,Vanguard Operations,Enterprise,2021-03-05,USA
+CUST-013,Iberia Software,SMB,2022-10-19,Spain
+CUST-014,Aztec Media,SMB,2023-02-14,Mexico
+CUST-015,Titanium Cloud,Enterprise,2020-07-25,USA
+CUST-016,Bharat Solutions,Mid-Market,2022-12-05,India
+CUST-017,Milano Commerce,SMB,2023-05-01,Italy
+CUST-018,Seoul Tech,Enterprise,2021-09-17,South Korea
+CUST-019,Oasis Energy,Enterprise,2022-04-12,Saudi Arabia
+CUST-020,Starlight Systems,Enterprise,2020-10-08,USA
