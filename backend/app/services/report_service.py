@@ -1,19 +1,24 @@
+import html
 from typing import Dict, Any
+
 
 class ReportService:
     @staticmethod
     def generate_html_report(
         dataset_filename: str,
         query: str,
-        response_dict: Dict[str, Any]
+        response_dict: Dict[str, Any],
     ) -> str:
-        answer = response_dict.get("answer", "")
-        insights = response_dict.get("insights", [])
-        tool_used = response_dict.get("tool_used", "")
-        exec_time = response_dict.get("execution_time_ms", 0)
-        generated_code = response_dict.get("generated_code") or response_dict.get("sql_query") or "# N/A"
+        safe_filename = html.escape(str(dataset_filename), quote=True)
+        safe_query = html.escape(str(query), quote=True)
+        safe_answer = html.escape(str(response_dict.get("answer", "")), quote=True)
+        insights = response_dict.get("insights", []) or []
+        safe_tool = html.escape(str(response_dict.get("tool_used", "")), quote=True)
+        exec_time = html.escape(str(response_dict.get("execution_time_ms", 0)), quote=True)
+        raw_code = response_dict.get("generated_code") or response_dict.get("sql_query") or "# N/A"
+        safe_code = html.escape(str(raw_code), quote=True)
 
-        insights_html = "".join([f"<li>{ins}</li>" for ins in insights])
+        insights_html = "".join([f"<li>{html.escape(str(ins), quote=True)}</li>" for ins in insights])
 
         html_content = f"""<!DOCTYPE html>
 <html lang="en">
@@ -110,20 +115,20 @@ class ReportService:
         <div class="header">
             <h1>InsightForge AI — Executive Analysis Report</h1>
             <div>
-                <span class="meta-badge">Dataset: {dataset_filename}</span>
-                <span class="meta-badge">Tool: {tool_used}</span>
+                <span class="meta-badge">Dataset: {safe_filename}</span>
+                <span class="meta-badge">Tool: {safe_tool}</span>
                 <span class="meta-badge">Execution: {exec_time} ms</span>
             </div>
         </div>
 
         <div class="section">
             <h2>User Analytical Query</h2>
-            <div class="answer-box" style="border-left-color: #60a5fa;">"{query}"</div>
+            <div class="answer-box" style="border-left-color: #60a5fa;">"{safe_query}"</div>
         </div>
 
         <div class="section">
             <h2>Executive Answer</h2>
-            <div class="answer-box">{answer}</div>
+            <div class="answer-box">{safe_answer}</div>
         </div>
 
         <div class="section">
@@ -135,7 +140,7 @@ class ReportService:
 
         <div class="section">
             <h2>Generated Analytical Code</h2>
-            <pre><code>{generated_code}</code></pre>
+            <pre><code>{safe_code}</code></pre>
         </div>
 
         <div class="footer">
