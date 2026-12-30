@@ -1,8 +1,9 @@
+import json
 import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
 import numpy as np
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, Optional
 
 class VisualizationTool:
     THEME_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899']
@@ -29,7 +30,6 @@ class VisualizationTool:
                 return 'heatmap'
 
         if x_axis and y_axis:
-            # Check if x_axis is datetime or date string
             if pd.api.types.is_datetime64_any_dtype(df[x_axis]) or 'date' in x_axis.lower():
                 return 'line'
             if pd.api.types.is_numeric_dtype(df[x_axis]) and pd.api.types.is_numeric_dtype(df[y_axis]):
@@ -54,9 +54,6 @@ class VisualizationTool:
         title: str = "Analytics Visualization"
     ) -> Dict[str, Any]:
         chart_type = chart_type.lower()
-        fig = None
-
-        # Fill missing x_axis/y_axis if needed
         if not x_axis and len(df.columns) > 0:
             x_axis = df.columns[0]
         if not y_axis and len(df.columns) > 1 and pd.api.types.is_numeric_dtype(df[df.columns[1]]):
@@ -72,53 +69,21 @@ class VisualizationTool:
         }
 
         if chart_type == 'bar':
-            fig = px.bar(
-                df, x=x_axis, y=y_axis, color=color_by or x_axis,
-                color_discrete_sequence=cls.THEME_COLORS,
-                template="plotly_dark"
-            )
+            fig = px.bar(df, x=x_axis, y=y_axis, color=color_by or x_axis, color_discrete_sequence=cls.THEME_COLORS, template="plotly_dark")
         elif chart_type == 'line':
-            fig = px.line(
-                df, x=x_axis, y=y_axis, color=color_by,
-                markers=True,
-                color_discrete_sequence=cls.THEME_COLORS,
-                template="plotly_dark"
-            )
+            fig = px.line(df, x=x_axis, y=y_axis, color=color_by, markers=True, color_discrete_sequence=cls.THEME_COLORS, template="plotly_dark")
         elif chart_type == 'pie':
-            fig = px.pie(
-                df, names=x_axis, values=y_axis,
-                color_discrete_sequence=cls.THEME_COLORS,
-                hole=0.4,
-                template="plotly_dark"
-            )
+            fig = px.pie(df, names=x_axis, values=y_axis, color_discrete_sequence=cls.THEME_COLORS, hole=0.4, template="plotly_dark")
         elif chart_type == 'scatter':
-            fig = px.scatter(
-                df, x=x_axis, y=y_axis, color=color_by,
-                size=y_axis if pd.api.types.is_numeric_dtype(df[y_axis]) else None,
-                color_discrete_sequence=cls.THEME_COLORS,
-                template="plotly_dark"
-            )
+            fig = px.scatter(df, x=x_axis, y=y_axis, color=color_by, size=y_axis if pd.api.types.is_numeric_dtype(df[y_axis]) else None, color_discrete_sequence=cls.THEME_COLORS, template="plotly_dark")
         elif chart_type == 'histogram':
-            fig = px.histogram(
-                df, x=x_axis, color=color_by,
-                color_discrete_sequence=cls.THEME_COLORS,
-                template="plotly_dark"
-            )
+            fig = px.histogram(df, x=x_axis, color=color_by, color_discrete_sequence=cls.THEME_COLORS, template="plotly_dark")
         elif chart_type == 'box':
-            fig = px.box(
-                df, x=x_axis, y=y_axis, color=color_by,
-                color_discrete_sequence=cls.THEME_COLORS,
-                template="plotly_dark"
-            )
+            fig = px.box(df, x=x_axis, y=y_axis, color=color_by, color_discrete_sequence=cls.THEME_COLORS, template="plotly_dark")
         elif chart_type == 'heatmap':
             num_df = df.select_dtypes(include=[np.number])
             if len(num_df.columns) >= 2:
-                corr = num_df.corr().round(2)
-                fig = px.imshow(
-                    corr, text_auto=True,
-                    color_continuous_scale="Viridis",
-                    template="plotly_dark"
-                )
+                fig = px.imshow(num_df.corr().round(2), text_auto=True, color_continuous_scale="Viridis", template="plotly_dark")
             else:
                 fig = px.bar(df, x=x_axis, y=y_axis, color_discrete_sequence=cls.THEME_COLORS, template="plotly_dark")
         else:
@@ -128,5 +93,5 @@ class VisualizationTool:
         fig.update_xaxes(showgrid=True, gridcolor="#334155", zerolinecolor="#475569")
         fig.update_yaxes(showgrid=True, gridcolor="#334155", zerolinecolor="#475569")
 
-        # Convert to dictionary for front-end rendering
-        return fig.to_dict()
+        # Ensure JSON-safe native Python types (avoids numpy.ndarray Pydantic serialization errors)
+        return json.loads(go.Figure(fig).to_json())
