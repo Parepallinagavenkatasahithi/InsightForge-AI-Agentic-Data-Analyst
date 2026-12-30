@@ -10,24 +10,44 @@ export const KPIOverview: React.FC<KPIOverviewProps> = ({ profile }) => {
   if (!profile) return null;
 
   const stats = profile.summary_stats || {};
-  const revStats = stats['revenue'] || stats['sales'] || stats['total_amount'];
+  const revKey = ['revenue', 'sales', 'total_amount', 'amount'].find((k) => stats[k]);
+  const revStats = revKey ? stats[revKey] : undefined;
   const profitStats = stats['profit'];
 
-  const totalRevenue = revStats ? revStats['max'] * 15 : profile.row_count * 150;
-  const totalProfit = profitStats ? profitStats['mean'] * profile.row_count : totalRevenue * 0.35;
-  const avgOrderVal = revStats ? revStats['mean'] : 250;
+  const totalRevenue =
+    revStats && typeof revStats['sum'] === 'number' ? revStats['sum'] : null;
+  const totalProfit =
+    profitStats && typeof profitStats['sum'] === 'number' ? profitStats['sum'] : null;
+  const avgOrderVal =
+    revStats && typeof revStats['mean'] === 'number' ? revStats['mean'] : null;
+
+  const formatCurrency = (val: number | null) =>
+    val === null
+      ? 'N/A'
+      : `$${val.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+
+  const marginRate =
+    totalRevenue && totalRevenue > 0 && totalProfit !== null
+      ? `${((totalProfit / totalRevenue) * 100).toFixed(1)}% Margin`
+      : 'No profit column';
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
       <div className="bg-dark-card border border-dark-border p-4 rounded-xl shadow-lg relative overflow-hidden">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-400">Total Revenue</span>
+          <span className="text-xs font-medium text-slate-400">
+            {revKey ? `Total ${revKey}` : 'Total Revenue'}
+          </span>
           <div className="p-2 rounded-lg bg-indigo-950/60 text-indigo-400 border border-indigo-500/20">
             <DollarSign className="w-4 h-4" />
           </div>
         </div>
-        <div className="mt-3 font-bold text-2xl text-slate-100">${totalRevenue.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
-        <div className="mt-1 text-[11px] text-emerald-400 font-medium">Computed from {profile.row_count} rows</div>
+        <div className="mt-3 font-bold text-2xl text-slate-100">
+          {formatCurrency(totalRevenue)}
+        </div>
+        <div className="mt-1 text-[11px] text-emerald-400 font-medium">
+          {totalRevenue !== null ? `Exact sum (${profile.row_count} rows)` : 'Requires numeric sum'}
+        </div>
       </div>
 
       <div className="bg-dark-card border border-dark-border p-4 rounded-xl shadow-lg relative overflow-hidden">
@@ -37,8 +57,10 @@ export const KPIOverview: React.FC<KPIOverviewProps> = ({ profile }) => {
             <TrendingUp className="w-4 h-4" />
           </div>
         </div>
-        <div className="mt-3 font-bold text-2xl text-slate-100">${totalProfit.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
-        <div className="mt-1 text-[11px] text-emerald-400 font-medium">+35% Margin Rate</div>
+        <div className="mt-3 font-bold text-2xl text-slate-100">
+          {formatCurrency(totalProfit)}
+        </div>
+        <div className="mt-1 text-[11px] text-emerald-400 font-medium">{marginRate}</div>
       </div>
 
       <div className="bg-dark-card border border-dark-border p-4 rounded-xl shadow-lg relative overflow-hidden">
@@ -48,19 +70,27 @@ export const KPIOverview: React.FC<KPIOverviewProps> = ({ profile }) => {
             <ShoppingBag className="w-4 h-4" />
           </div>
         </div>
-        <div className="mt-3 font-bold text-2xl text-slate-100">{profile.row_count.toLocaleString()}</div>
-        <div className="mt-1 text-[11px] text-slate-400 font-medium">{profile.column_count} columns</div>
+        <div className="mt-3 font-bold text-2xl text-slate-100">
+          {profile.row_count.toLocaleString()}
+        </div>
+        <div className="mt-1 text-[11px] text-slate-400 font-medium">
+          {profile.column_count} columns
+        </div>
       </div>
 
       <div className="bg-dark-card border border-dark-border p-4 rounded-xl shadow-lg relative overflow-hidden">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-slate-400">Avg Order Value</span>
+          <span className="text-xs font-medium text-slate-400">Avg Transaction Value</span>
           <div className="p-2 rounded-lg bg-amber-950/60 text-amber-400 border border-amber-500/20">
             <Award className="w-4 h-4" />
           </div>
         </div>
-        <div className="mt-3 font-bold text-2xl text-slate-100">${avgOrderVal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</div>
-        <div className="mt-1 text-[11px] text-amber-400 font-medium">Mean Transaction</div>
+        <div className="mt-3 font-bold text-2xl text-slate-100">
+          {formatCurrency(avgOrderVal)}
+        </div>
+        <div className="mt-1 text-[11px] text-amber-400 font-medium">
+          {avgOrderVal !== null ? 'Computed column mean' : 'No revenue column'}
+        </div>
       </div>
 
       <div className="bg-dark-card border border-dark-border p-4 rounded-xl shadow-lg relative overflow-hidden">
@@ -70,8 +100,12 @@ export const KPIOverview: React.FC<KPIOverviewProps> = ({ profile }) => {
             <ShieldCheck className="w-4 h-4" />
           </div>
         </div>
-        <div className="mt-3 font-bold text-2xl text-slate-100">{profile.data_quality_score}/100</div>
-        <div className="mt-1 text-[11px] text-purple-400 font-medium">{profile.quality_issues.length} audit issues</div>
+        <div className="mt-3 font-bold text-2xl text-slate-100">
+          {profile.data_quality_score}/100
+        </div>
+        <div className="mt-1 text-[11px] text-purple-400 font-medium">
+          {profile.quality_issues.length} audit issues
+        </div>
       </div>
     </div>
   );
