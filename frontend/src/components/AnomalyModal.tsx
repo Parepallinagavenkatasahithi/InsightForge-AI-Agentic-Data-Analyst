@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, AlertTriangle, Cpu } from 'lucide-react';
+import { X, AlertTriangle, Cpu, AlertCircle } from 'lucide-react';
 import type { AnomalyResponse } from '../types';
 import { api } from '../services/api';
 
@@ -13,35 +13,35 @@ export const AnomalyModal: React.FC<AnomalyModalProps> = ({ isOpen, onClose, dat
   const [method, setMethod] = useState<'iqr' | 'zscore' | 'isolation_forest'>('iqr');
   const [data, setData] = useState<AnomalyResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isOpen && datasetId) {
-      fetchAnomalies();
-    }
-  }, [isOpen, datasetId, method]);
-
-  const fetchAnomalies = async () => {
-    if (!datasetId) return;
+    if (!isOpen || !datasetId) return;
+    let active = true;
     setLoading(true);
-    try {
-      const res = await api.detectAnomalies(datasetId, method);
-      setData(res);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    setError(null);
+    api
+      .detectAnomalies(datasetId, method)
+      .then((res) => {
+        if (active) setData(res);
+      })
+      .catch((err: unknown) => {
+        if (active) setError(err instanceof Error ? err.message : 'Failed to detect anomalies.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, datasetId, method]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-label="Anomaly Detection Engine" className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-dark-card border border-dark-border w-full max-w-4xl rounded-2xl p-6 shadow-2xl relative max-h-[85vh] flex flex-col">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-dark-border/50"
-        >
+        <button onClick={onClose} aria-label="Close anomaly modal" className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-dark-border/50">
           <X className="w-5 h-5" />
         </button>
 
@@ -56,36 +56,28 @@ export const AnomalyModal: React.FC<AnomalyModalProps> = ({ isOpen, onClose, dat
             </div>
           </div>
 
-          {/* Method Selector */}
           <div className="flex gap-1 bg-dark-bg p-1 rounded-xl border border-dark-border">
-            <button
-              onClick={() => setMethod('iqr')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                method === 'iqr' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              IQR Method
-            </button>
-            <button
-              onClick={() => setMethod('zscore')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                method === 'zscore' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Z-Score Method
-            </button>
-            <button
-              onClick={() => setMethod('isolation_forest')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                method === 'isolation_forest' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              Isolation Forest (ML)
-            </button>
+            {(['iqr', 'zscore', 'isolation_forest'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => setMethod(m)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  method === m ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {m === 'iqr' ? 'IQR Method' : m === 'zscore' ? 'Z-Score Method' : 'Isolation Forest (ML)'}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Content */}
+        {error && (
+          <div role="alert" className="p-3 mb-4 bg-red-950/40 border border-red-500/30 rounded-lg text-xs text-red-300 flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
         {loading ? (
           <div className="py-16 text-center text-slate-400 text-xs flex flex-col items-center gap-2">
             <Cpu className="w-6 h-6 animate-spin text-amber-400" />
@@ -109,7 +101,7 @@ export const AnomalyModal: React.FC<AnomalyModalProps> = ({ isOpen, onClose, dat
                       <th className="p-3">Column</th>
                       <th className="p-3">Actual Value</th>
                       <th className="p-3">Expected Range / Stats</th>
-                      <th className="p-3">Anomaly Score</th>
+                      <th className="p-3">Score</th>
                       <th className="p-3">Explanation</th>
                     </tr>
                   </thead>
