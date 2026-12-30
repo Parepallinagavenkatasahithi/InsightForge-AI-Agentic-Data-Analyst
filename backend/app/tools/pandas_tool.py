@@ -1,7 +1,29 @@
+import re
 import time
 import pandas as pd
 import numpy as np
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, List, Optional
+
+
+_UNSAFE_QUERY_PATTERNS = [
+    r"@",
+    r"__",
+    r"\b(import|exec|eval|open|compile|getattr|setattr|delattr|globals|locals|lambda|os|sys|subprocess)\b",
+]
+
+
+def validate_filter_expr(filter_expr: str) -> str:
+    """Validate that a pandas DataFrame.query expression contains no unsafe Python escapes."""
+    expr = filter_expr.strip()
+    if not expr:
+        raise ValueError("Filter expression cannot be empty.")
+    if len(expr) > 300:
+        raise ValueError("Filter expression exceeds maximum allowed length (300 characters).")
+    for pat in _UNSAFE_QUERY_PATTERNS:
+        if re.search(pat, expr):
+            raise ValueError("Filter expression contains disallowed syntax or identifiers.")
+    return expr
+
 
 class PandasTool:
     @staticmethod
@@ -14,19 +36,20 @@ class PandasTool:
         filter_expr: Optional[str] = None,
         sort_by: Optional[str] = None,
         ascending: bool = False,
-        limit: int = 10
+        limit: int = 10,
     ) -> Dict[str, Any]:
         start_time = time.time()
         work_df = df.copy()
         generated_code_lines = ["import pandas as pd", "# work_df is loaded dataset"]
 
-        # Apply filter if any
+        # Apply validated filter if any
         if filter_expr:
+            safe_expr = validate_filter_expr(filter_expr)
             try:
-                work_df = work_df.query(filter_expr)
-                generated_code_lines.append(f"work_df = work_df.query('{filter_expr}')")
+                work_df = work_df.query(safe_expr, engine="python", local_dict={})
+                generated_code_lines.append(f"work_df = work_df.query({safe_expr!r})")
             except Exception as e:
-                print(f"Filter expression warning: {e}")
+                raise ValueError(f"Invalid filter expression '{safe_expr}': {e}")
 
         result_df = work_df
         explanation = ""
@@ -47,13 +70,15 @@ class PandasTool:
                 else:
                     res = work_df.groupby(group_cols)[agg_col].sum().reset_index()
 
-                sort_target = agg_col
-                res = res.sort_values(by=sort_target, ascending=ascending)
+                res = res.sort_values(by=agg_col, ascending=ascending)
                 if limit and limit > 0:
                     res = res.head(limit)
 
                 result_df = res
-                code_str = f"res = work_df.groupby({group_cols})['{agg_col}'].{agg_func}().reset_index()\nres = res.sort_values(by='{agg_col}', ascending={ascending}).head({limit})"
+                code_str = (
+                    f"res = work_df.groupby({group_cols})[{agg_col!r}].{agg_func}().reset_index()\n"
+                    f"res = res.sort_values(by={agg_col!r}, ascending={ascending}).head({limit})"
+                )
                 generated_code_lines.append(code_str)
 
                 top_row = result_df.iloc[0] if len(result_df) > 0 else None
@@ -67,7 +92,9 @@ class PandasTool:
         elif operation == "top_n":
             if sort_by and sort_by in work_df.columns:
                 result_df = work_df.sort_values(by=sort_by, ascending=ascending).head(limit)
-                generated_code_lines.append(f"res = work_df.sort_values(by='{sort_by}', ascending={ascending}).head({limit})")
+                generated_code_lines.append(
+                    f"res = work_df.sort_values(by={sort_by!r}, ascending={ascending}).head({limit})"
+                )
                 explanation = f"Top {limit} records sorted by {sort_by} ({'ascending' if ascending else 'descending'})."
 
         elif operation == "summary_stats":
@@ -84,9 +111,7 @@ class PandasTool:
 
         exec_time_ms = round((time.time() - start_time) * 1000, 2)
 
-        # Convert result_df to json-serializable dict
         records = result_df.to_dict(orient="records")
-        # Sanitize floats / timestamps
         clean_records = []
         for r in records:
             clean_r = {}
@@ -104,5 +129,5 @@ class PandasTool:
             "columns": list(result_df.columns),
             "explanation": explanation,
             "generated_code": "\n".join(generated_code_lines),
-            "execution_time_ms": exec_time_ms
+            "execution_time_ms": exec_time_ms,
         }
